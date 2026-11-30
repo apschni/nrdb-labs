@@ -1,0 +1,79 @@
+name: nrdb-lab5
+
+services:
+  neo4j:
+    image: neo4j:5.26.34-community
+    environment:
+      NEO4J_AUTH: neo4j/lab5-password
+      NEO4J_server_memory_heap_initial__size: 256m
+      NEO4J_server_memory_heap_max__size: 512m
+      NEO4J_server_memory_pagecache_size: 128m
+    ports:
+      - 7474:7474
+      - 7687:7687
+    volumes:
+      - neo4j-data:/data
+    healthcheck:
+      test: [CMD, cypher-shell, -u, neo4j, -p, lab5-password, RETURN 1]
+      interval: 10s
+      timeout: 10s
+      retries: 15
+      start_period: 20s
+    mem_limit: 1g
+
+  app:
+    build: .
+    ports:
+      - 8000:8000
+    depends_on:
+      neo4j:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 15
+    mem_limit: 192m
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=24h
+    ports:
+      - 9090:9090
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    mem_limit: 192m
+
+  grafana:
+    image: grafana/grafana:12.2.0
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - 3000:3000
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana.yml:/etc/grafana/provisioning/datasources/prometheus.yml:ro
+      - ./monitoring/dashboard-provider.yml:/etc/grafana/provisioning/dashboards/movies.yml:ro
+      - ./monitoring/dashboard.json:/var/lib/grafana/dashboards/movies.json:ro
+    mem_limit: 256m
+
+  load:
+    image: grafana/k6:1.3.0
+    profiles: [tools]
+    command: [run, /load.js]
+    volumes:
+      - ./monitoring/load.js:/load.js:ro
+    depends_on:
+      app:
+        condition: service_healthy
+    mem_limit: 192m
+
+volumes:
+  neo4j-data:
+  prometheus-data:
+  grafana-data:

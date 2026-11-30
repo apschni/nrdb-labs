@@ -1,0 +1,14 @@
+digraph {
+    graph [rankdir=LR, bgcolor="white", pad=0.3, nodesep=0.6, ranksep=0.7, dpi=150];
+    node [shape=box, style=filled, fillcolor="#f1f5f9", color="#64748b", fontname="DejaVu Sans", fontsize=13, margin="0.22,0.18"];
+    edge [color="#64748b", fontname="DejaVu Sans", fontsize=10];
+    client [label="Client / k6\nRecommendations + likes"];
+    api [label="Python API\nCypher / Prometheus metrics"];
+    neo4j [label="Neo4j Community\n(User)-[:LIKES]->(Movie)"];
+    prometheus [label="Prometheus\nScrape every 5 s"];
+    grafana [label="Grafana\n10 panels"];
+    client -> api [label="HTTP :8000"];
+    api -> neo4j [label="Bolt :7687"];
+    api -> prometheus [label="/metrics"];
+    prometheus -> grafana [label="PromQL"];
+}
