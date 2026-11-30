@@ -6,14 +6,14 @@
     "clickhouse"
   ],
   "schemaVersion": 41,
-  "version": 1,
+  "version": 2,
   "timezone": "utc",
   "editable": true,
   "time": {
-    "from": "now-30d/d",
-    "to": "now/d"
+    "from": "now-15m",
+    "to": "now"
   },
-  "refresh": "",
+  "refresh": "5s",
   "panels": [
     {
       "id": 1,
@@ -257,7 +257,7 @@
     },
     {
       "id": 5,
-      "title": "Orders per day",
+      "title": "Orders / 10 seconds",
       "type": "timeseries",
       "datasource": {
         "type": "grafana-clickhouse-datasource",
@@ -279,7 +279,7 @@
           },
           "editorType": "sql",
           "queryType": "sql",
-          "rawSql": "SELECT toStartOfDay(created_at) AS time, countIf(status = 'paid') AS paid, countIf(status = 'cancelled') AS cancelled FROM shop.orders WHERE $__timeFilter(created_at) GROUP BY time ORDER BY time",
+          "rawSql": "SELECT toStartOfInterval(created_at, INTERVAL 10 SECOND) AS time, countIf(status = 'paid') AS paid, countIf(status = 'cancelled') AS cancelled FROM shop.orders WHERE $__timeFilter(created_at) GROUP BY time ORDER BY time",
           "format": 0,
           "meta": {
             "builderOptions": {
@@ -323,7 +323,7 @@
     },
     {
       "id": 6,
-      "title": "Paid revenue per day",
+      "title": "Paid revenue / 10 seconds",
       "type": "timeseries",
       "datasource": {
         "type": "grafana-clickhouse-datasource",
@@ -345,7 +345,7 @@
           },
           "editorType": "sql",
           "queryType": "sql",
-          "rawSql": "SELECT toStartOfDay(created_at) AS time, sumIf(amount, status = 'paid') AS revenue FROM shop.orders WHERE $__timeFilter(created_at) GROUP BY time ORDER BY time",
+          "rawSql": "SELECT toStartOfInterval(created_at, INTERVAL 10 SECOND) AS time, sumIf(amount, status = 'paid') AS revenue FROM shop.orders WHERE $__timeFilter(created_at) GROUP BY time ORDER BY time",
           "format": 0,
           "meta": {
             "builderOptions": {

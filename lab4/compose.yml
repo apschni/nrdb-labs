@@ -12,13 +12,36 @@ services:
     volumes:
       - clickhouse-data:/var/lib/clickhouse
       - ./init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
-      - ./generate.sql:/docker-entrypoint-initdb.d/02-generate.sql:ro
     healthcheck:
       test: [CMD, clickhouse-client, --password, admin, --query, SELECT 1]
       interval: 5s
       timeout: 3s
       retries: 20
     mem_limit: 1g
+
+  app:
+    build: .
+    image: nrdb-lab4-shop
+    ports:
+      - 8000:8000
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    mem_limit: 128m
+
+  generator:
+    image: nrdb-lab4-shop
+    pull_policy: never
+    command: [python, -u, generator.py]
+    depends_on:
+      app:
+        condition: service_healthy
+    mem_limit: 64m
 
   grafana:
     image: grafana/grafana:12.2.0

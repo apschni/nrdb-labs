@@ -17,3 +17,7 @@ CREATE USER IF NOT EXISTS grafana IDENTIFIED BY 'lab4-reader'
 SETTINGS readonly = 1, max_execution_time = 10 CHANGEABLE_IN_READONLY;
 
 GRANT SELECT ON shop.orders TO grafana;
+
+CREATE USER IF NOT EXISTS shop_writer IDENTIFIED BY 'lab4-writer';
+
+GRANT INSERT ON shop.orders TO shop_writer;
