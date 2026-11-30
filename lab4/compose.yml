@@ -1,0 +1,67 @@
+name: nrdb-lab4
+
+services:
+  clickhouse:
+    image: clickhouse/clickhouse-server:26.8.44.3
+    environment:
+      CLICKHOUSE_USER: default
+      CLICKHOUSE_PASSWORD: admin
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+    ports:
+      - 8123:8123
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+      - ./init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: [CMD, clickhouse-client, --password, admin, --query, SELECT 1]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 1g
+
+  app:
+    build: .
+    image: nrdb-lab4-shop
+    ports:
+      - 8000:8000
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    mem_limit: 128m
+
+  generator:
+    image: nrdb-lab4-shop
+    pull_policy: never
+    command: [python, -u, generator.py]
+    depends_on:
+      app:
+        condition: service_healthy
+    mem_limit: 64m
+
+  grafana:
+    image: grafana/grafana:12.2.0
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_PLUGINS_PREINSTALL_SYNC: grafana-clickhouse-datasource@4.24.0
+    ports:
+      - 3000:3000
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana.yml:/etc/grafana/provisioning/datasources/clickhouse.yml:ro
+      - ./monitoring/dashboard-provider.yml:/etc/grafana/provisioning/dashboards/shop.yml:ro
+      - ./monitoring/dashboard.json:/var/lib/grafana/dashboards/shop.json:ro
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+    mem_limit: 256m
+
+volumes:
+  clickhouse-data:
+  grafana-data:
